@@ -71,7 +71,8 @@ In this repo's GitHub **Settings → Secrets and variables → Actions**:
 | Name | Kind | Value |
 |---|---|---|
 | `DATABRICKS_HOST` | Secret | Workspace URL |
-| `DATABRICKS_TOKEN` | Secret | Token allowed to deploy jobs (scope "All APIs") |
+| `DATABRICKS_CLIENT_ID` | Variable | The deploy service principal's application ID (sign-in is GitHub OIDC: no stored token) |
+| `ALERT_EMAIL` | Variable | Who gets failure emails |
 | `DATABRICKS_WAREHOUSE_ID` | **Variable** | **SQL Warehouses → your warehouse → Overview**: the ID in brackets after the name |
 
 ### Access for analysts
