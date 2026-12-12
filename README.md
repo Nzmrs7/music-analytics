@@ -60,7 +60,7 @@ To change it, edit it in Databricks, then copy the result back into the repo, so
 
 The **music-gold** job (`resources/music_gold.job.yml`) runs `dbt build` on a SQL warehouse.
 
-- **Trigger:** a **table update** on `music.silver.listens` or `music.silver.artists`. After silver changes, it waits 5 minutes with no further changes, so both tables are done, then starts. If silver has nothing new, gold doesn't run.
+- **Trigger:** a **table update** on `music.silver.listens` **and** `music.silver.artists` (`ALL_UPDATED`): gold runs once both have changed since its last run, after 5 minutes with no further changes. If only listens changed, gold waits for the next artist update, then catches up in one run. If silver has nothing new, gold doesn't run.
 - **Deploy:** `.github/workflows/deploy.yml` deploys on every push to `main`.
 - **CI:** `.github/workflows/ci.yml` runs `dbt parse` on every push and pull request.
 
