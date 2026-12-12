@@ -41,6 +41,12 @@ Gold relies only on the columns in those contracts. A breaking change to silver 
 
 **Genres without double counting.** An artist tagged 60% rock and 40% electronic adds 0.6 and 0.4 of each listen to those genres.
 
+## Dashboard
+
+**Music listening overview** (`dashboards/music_overview.lvdash.json`): an AI/BI dashboard over `music.gold`, deployed and published with the bundle (`resources/music_overview.dashboard.yml`). It shows headline numbers, listens and active listeners per day, top 15 artists for the latest month, genre share by month, and listens by day of week. It reads the gold tables live, so it's current as soon as `music-gold` finishes.
+
+To change it, edit it in Databricks, then copy the result back into the repo, so the next deploy doesn't overwrite your edit: **⋮ → Export → .lvdash.json**, replace the file, then commit.
+
 ## Tests (`dbt build` runs them after each model)
 
 - Keys are unique and not null; every fact key exists in its dimension (`models/schema.yml`)

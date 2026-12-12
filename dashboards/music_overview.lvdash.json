@@ -1,0 +1,531 @@
+{
+  "datasets": [
+    {
+      "name": "ds_kpis",
+      "displayName": "Headline numbers",
+      "queryLines": [
+        "SELECT\n",
+        "  (SELECT count(*) FROM music.gold.fact_listen) AS listens,\n",
+        "  (SELECT count(*) FROM music.gold.dim_user) AS listeners,\n",
+        "  (SELECT count(DISTINCT artist_mbid) FROM music.gold.dim_artist WHERE artist_mbid IS NOT NULL) AS artists,\n",
+        "  (SELECT round(avg(CASE WHEN artist_key = '-1' THEN 100.0 ELSE 0 END), 1) FROM music.gold.fact_listen) AS pct_unknown_artist"
+      ]
+    },
+    {
+      "name": "ds_daily",
+      "displayName": "Daily listens",
+      "queryLines": [
+        "SELECT date_key, listen_count, active_users\n",
+        "FROM music.gold.mart_daily_listens"
+      ]
+    },
+    {
+      "name": "ds_top_artists",
+      "displayName": "Top artists, latest month",
+      "queryLines": [
+        "SELECT artist_name, listen_count, listener_count\n",
+        "FROM music.gold.mart_top_artists\n",
+        "WHERE month_start = (SELECT max(month_start) FROM music.gold.mart_top_artists)\n",
+        "ORDER BY listen_rank\n",
+        "LIMIT 15"
+      ]
+    },
+    {
+      "name": "ds_genre_share",
+      "displayName": "Genre share by month",
+      "queryLines": [
+        "WITH top_genres AS (\n",
+        "  SELECT genre_key FROM music.gold.mart_genre_share\n",
+        "  GROUP BY genre_key ORDER BY sum(weighted_listens) DESC LIMIT 8\n",
+        ")\n",
+        "SELECT\n",
+        "  s.month_start,\n",
+        "  CASE WHEN t.genre_key IS NOT NULL THEN s.genre_name ELSE 'other' END AS genre,\n",
+        "  s.share * 100 AS pct\n",
+        "FROM music.gold.mart_genre_share s\n",
+        "LEFT JOIN top_genres t ON s.genre_key = t.genre_key"
+      ]
+    },
+    {
+      "name": "ds_weekday",
+      "displayName": "Listens by day of week",
+      "queryLines": [
+        "SELECT\n",
+        "  concat(dayofweek(date_key), ' ', day_name) AS day,\n",
+        "  avg(listen_count) AS avg_listens\n",
+        "FROM music.gold.mart_daily_listens\n",
+        "GROUP BY 1"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "overview",
+      "displayName": "Overview",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layout": [
+        {
+          "widget": {
+            "name": "title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Music listening overview\n",
+                "ListenBrainz listens from a panel of listeners, built by music-data-platform → medallion-framework → music-analytics (dbt). Times are UTC."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_listens",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_kpis",
+                  "fields": [
+                    {
+                      "name": "sum(listens)",
+                      "expression": "SUM(`listens`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(listens)",
+                  "displayName": "Listens"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Listens"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_listeners",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_kpis",
+                  "fields": [
+                    {
+                      "name": "sum(listeners)",
+                      "expression": "SUM(`listeners`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(listeners)",
+                  "displayName": "Listeners"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Listeners"
+              }
+            }
+          },
+          "position": {
+            "x": 1,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_artists",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_kpis",
+                  "fields": [
+                    {
+                      "name": "sum(artists)",
+                      "expression": "SUM(`artists`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(artists)",
+                  "displayName": "Artists"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Artists"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_unknown",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_kpis",
+                  "fields": [
+                    {
+                      "name": "sum(pct_unknown_artist)",
+                      "expression": "SUM(`pct_unknown_artist`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(pct_unknown_artist)",
+                  "displayName": "% listens without a known artist"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "% listens without a known artist"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "daily_listens",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_daily",
+                  "fields": [
+                    {
+                      "name": "date_key",
+                      "expression": "`date_key`"
+                    },
+                    {
+                      "name": "sum(listen_count)",
+                      "expression": "SUM(`listen_count`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "date_key",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Day"
+                },
+                "y": {
+                  "fieldName": "sum(listen_count)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Listens"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Listens per day"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 4,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "daily_users",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_daily",
+                  "fields": [
+                    {
+                      "name": "date_key",
+                      "expression": "`date_key`"
+                    },
+                    {
+                      "name": "sum(active_users)",
+                      "expression": "SUM(`active_users`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "date_key",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Day"
+                },
+                "y": {
+                  "fieldName": "sum(active_users)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Active listeners"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Active listeners per day"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 5,
+            "width": 2,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "top_artists",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_top_artists",
+                  "fields": [
+                    {
+                      "name": "artist_name",
+                      "expression": "`artist_name`"
+                    },
+                    {
+                      "name": "sum(listen_count)",
+                      "expression": "SUM(`listen_count`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "artist_name",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  },
+                  "displayName": "Artist"
+                },
+                "y": {
+                  "fieldName": "sum(listen_count)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Listens"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Top 15 artists, latest month"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 3,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "genre_share",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_genre_share",
+                  "fields": [
+                    {
+                      "name": "month_start",
+                      "expression": "`month_start`"
+                    },
+                    {
+                      "name": "genre",
+                      "expression": "`genre`"
+                    },
+                    {
+                      "name": "sum(pct)",
+                      "expression": "SUM(`pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "month_start",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Month"
+                },
+                "y": {
+                  "fieldName": "sum(pct)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "% of listens"
+                },
+                "color": {
+                  "fieldName": "genre",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Genre"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Genre share by month (top 8 genres)"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 11,
+            "width": 3,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "weekday",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_weekday",
+                  "fields": [
+                    {
+                      "name": "day",
+                      "expression": "`day`"
+                    },
+                    {
+                      "name": "avg(avg_listens)",
+                      "expression": "AVG(`avg_listens`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "day",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Day of week"
+                },
+                "y": {
+                  "fieldName": "avg(avg_listens)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Average listens"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Average listens by day of week (1 = Sunday)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 18,
+            "width": 6,
+            "height": 5
+          }
+        }
+      ]
+    }
+  ]
+}
