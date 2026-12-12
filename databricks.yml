@@ -1,0 +1,23 @@
+# Databricks Asset Bundle: deploys this dbt project and its job (resources/*.yml).
+# Deployed by .github/workflows/deploy.yml on every push to main.
+bundle:
+  name: music-analytics
+
+include:
+  - resources/*.yml
+
+variables:
+  warehouse_id:
+    description: SQL warehouse that runs dbt's SQL (GitHub variable DATABRICKS_WAREHOUSE_ID)
+
+sync:
+  exclude:
+    - target/**
+    - logs/**
+
+targets:
+  # No "mode: development": it would pause the trigger.
+  main:
+    default: true
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}

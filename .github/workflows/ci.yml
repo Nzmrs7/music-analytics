@@ -1,0 +1,23 @@
+name: ci
+
+# Every push and pull request: dbt reads the whole project (SQL, refs, tests, YAML) without
+# connecting to Databricks, so broken references or YAML fail here, not in production.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  parse:
+    runs-on: ubuntu-latest
+    env:
+      DBT_PROFILES_DIR: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "dbt-databricks>=1.9.0,<2.0.0"
+      - run: dbt parse

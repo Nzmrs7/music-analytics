@@ -1,0 +1,28 @@
+name: music_analytics
+version: "1.0.0"
+config-version: 2
+profile: music_analytics
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: target
+clean-targets: [target, dbt_packages]
+
+flags:
+  send_anonymous_usage_stats: false
+
+vars:
+  # Where silver lives. On Databricks: the `music` catalog. Locally (Spark, no catalogs): none.
+  silver_catalog: music
+
+models:
+  music_analytics:
+    staging:
+      +materialized: view
+    dims:
+      +materialized: table
+    facts:
+      +materialized: table
+    marts:
+      +materialized: table

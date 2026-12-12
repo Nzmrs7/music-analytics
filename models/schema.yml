@@ -1,0 +1,61 @@
+version: 2
+
+models:
+  - name: dim_artist
+    description: One row per artist version (SCD2 from silver), plus an Unknown artist (-1).
+    columns:
+      - name: artist_key
+        data_tests: [unique, not_null]
+      - name: valid_from
+        data_tests: [not_null]
+      - name: valid_to
+        data_tests: [not_null]
+
+  - name: dim_genre
+    columns:
+      - name: genre_key
+        data_tests: [unique, not_null]
+
+  - name: bridge_artist_genre
+    description: Artist version x genre; weights add up to 1 per artist version.
+    columns:
+      - name: artist_key
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_artist'), field: artist_key}}
+      - name: genre_key
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_genre'), field: genre_key}}
+
+  - name: dim_user
+    columns:
+      - name: user_key
+        data_tests: [unique, not_null]
+
+  - name: dim_date
+    columns:
+      - name: date_key
+        data_tests: [unique, not_null]
+
+  - name: fact_listen
+    description: One row per listen; artist joined to the version valid at listened_at.
+    columns:
+      - name: listen_key
+        data_tests: [unique, not_null]
+      - name: user_key
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_user'), field: user_key}}
+      - name: date_key
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_date'), field: date_key}}
+      - name: artist_key
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_artist'), field: artist_key}}
+
+  - name: mart_top_artists
+    columns:
+      - name: listen_count
+        data_tests: [not_null]
+
+  - name: mart_genre_share
+  - name: mart_daily_listens

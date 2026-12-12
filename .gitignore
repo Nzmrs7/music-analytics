@@ -1,0 +1,9 @@
+target/
+dbt_packages/
+logs/
+.venv/
+.env
+metastore_db/
+spark-warehouse/
+derby.log
+.user.yml

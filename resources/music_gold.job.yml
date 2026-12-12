@@ -1,0 +1,46 @@
+# Gold for the music domain: `dbt build` (models + tests) on the SQL warehouse.
+#
+# Started by a table update trigger on the silver tables that medallion-framework writes, so
+# this repo needs nothing from that one except the tables themselves (and their contracts).
+# The 5-minute wait lets silver finish both tables before gold starts.
+resources:
+  jobs:
+    music_gold:
+      name: music-gold
+      tags:
+        domain: music
+        layer: gold
+      max_concurrent_runs: 1
+      queue:
+        enabled: true
+
+      trigger:
+        pause_status: UNPAUSED
+        table_update:
+          table_names:
+            - music.silver.listens
+            - music.silver.artists
+          condition: ANY_UPDATED
+          wait_after_last_change_seconds: 300
+
+      tasks:
+        - task_key: dbt_build
+          environment_key: dbt
+          dbt_task:
+            project_directory: ../
+            commands:
+              - dbt build
+            warehouse_id: ${var.warehouse_id}
+            catalog: music
+            schema: gold
+
+      environments:
+        - environment_key: dbt
+          spec:
+            environment_version: "2"
+            dependencies:
+              - dbt-databricks>=1.9.0,<2.0.0
+
+      email_notifications:
+        on_failure:
+          - ${workspace.current_user.userName}
