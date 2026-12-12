@@ -19,9 +19,18 @@ jobs:
     env:
       DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
       DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
-      BUNDLE_VAR_warehouse_id: ${{ vars.DATABRICKS_WAREHOUSE_ID }}
+      # accepted as a repository variable or a secret
+      BUNDLE_VAR_warehouse_id: ${{ vars.DATABRICKS_WAREHOUSE_ID || secrets.DATABRICKS_WAREHOUSE_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: databricks/setup-cli@main
-      - run: databricks bundle validate
+      - name: Check the warehouse ID
+        run: |
+          if [ -z "$BUNDLE_VAR_warehouse_id" ]; then
+            echo "::error::DATABRICKS_WAREHOUSE_ID is empty: add it in this repo's Settings → Secrets and variables → Actions"
+            exit 1
+          fi
+          echo "warehouse ID is set (${#BUNDLE_VAR_warehouse_id} characters)"
+      - name: Show the dbt task that will be deployed
+        run: databricks bundle validate --output json | jq '.resources.jobs.music_gold.tasks[0].dbt_task'
       - run: databricks bundle deploy
