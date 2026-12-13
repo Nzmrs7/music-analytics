@@ -7,3 +7,4 @@ metastore_db/
 spark-warehouse/
 derby.log
 .user.yml
+dbt_internal_packages/
