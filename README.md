@@ -60,7 +60,8 @@ To change it, edit it in Databricks, then copy the result back into the repo, so
 
 The **music-gold** job (`resources/music_gold.job.yml`) runs `dbt build` on a SQL warehouse.
 
-- **Trigger:** a **table update** on `music.silver.listens` **and** `music.silver.artists` (`ALL_UPDATED`): gold runs once both have changed since its last run, after 5 minutes with no further changes. If only listens changed, gold waits for the next artist update, then catches up in one run. If silver has nothing new, gold doesn't run.
+- **Trigger:** none of its own. The **music-medallion** job in medallion-framework starts it as its last task (`run_job_task`), right after silver succeeds, and finds it by the name `music-gold`, so keep that name. A failed `dbt build` also fails the medallion run. You can still start it by hand with "Run now".
+- **First deploy:** deploy this repo before medallion-framework, so the `music-gold` job exists when medallion-framework looks it up.
 - **Deploy:** `.github/workflows/deploy.yml` deploys on every push to `main`.
 - **CI:** `.github/workflows/ci.yml` runs `dbt parse` on every push and pull request.
 

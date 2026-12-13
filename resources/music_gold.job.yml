@@ -1,10 +1,9 @@
 # Gold for the music domain: `dbt build` (models + tests) on the SQL warehouse.
 #
-# Started by a table update trigger on the silver tables that medallion-framework writes, so
-# this repo needs nothing from that one except the tables themselves (and their contracts).
-# ALL_UPDATED: gold runs only once both tables have changed since its last run (a day with
-# new listens but no artist changes waits for the next artist update). The 5-minute wait
-# lets silver finish both tables before gold starts.
+# No trigger of its own: the music-medallion job (medallion-framework repo) starts this job
+# as its last task, right after silver succeeds. It finds this job by its name, music-gold,
+# so keep the name as it is. You can still start it by hand with "Run now".
+# Deploy this repo before medallion-framework the first time, so that the name exists.
 resources:
   jobs:
     music_gold:
@@ -15,15 +14,6 @@ resources:
       max_concurrent_runs: 1
       queue:
         enabled: true
-
-      trigger:
-        pause_status: UNPAUSED
-        table_update:
-          table_names:
-            - music.silver.listens
-            - music.silver.artists
-          condition: ALL_UPDATED
-          wait_after_last_change_seconds: 300
 
       tasks:
         - task_key: dbt_build
